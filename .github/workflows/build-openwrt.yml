@@ -52,14 +52,14 @@ jobs:
       run: |
         git clone $REPO_URL -b $REPO_BRANCH openwrt
 
-    # ✅ 缓存 dl（大幅加速）
+    # ✅ 缓存 dl（升级 key 彻底隔离旧损坏缓存）
     - name: Cache dl
       uses: actions/cache@v4
       with:
         path: openwrt/dl
-        key: dl-${{ github.run_id }}
+        key: dl-v2-${{ github.run_id }}
         restore-keys: |
-          dl-
+          dl-v2-
 
     # ✅ 自定义 feeds
     - name: Load custom feeds
@@ -93,6 +93,11 @@ jobs:
     - name: Download packages
       run: |
         cd openwrt
+        # 清理可能残留的损坏 Go 模块缓存
+        rm -rf dl/go-mod-cache
+        # 若 small8 源中存在重复的 geoview，优先保留 feeds/packages 官方版本
+        rm -rf feeds/small8/geoview
+        ./scripts/feeds install -a
         make defconfig
         make download -j8
         find dl -size -1024c -delete
